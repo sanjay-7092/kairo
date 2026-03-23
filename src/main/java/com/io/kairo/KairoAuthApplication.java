@@ -1,13 +1,13 @@
-package com.nasa.kiro;
+package com.io.kairo;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class KiroApplication {
+public class KairoAuthApplication {
 
 	public static void main(String[] args) {
-		SpringApplication.run(KiroApplication.class, args);
+		SpringApplication.run(KairoAuthApplication.class, args);
 	}
 
 }
