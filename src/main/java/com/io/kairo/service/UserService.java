@@ -120,4 +120,16 @@ public class UserService {
         return userEntityOptional.get();
     }
 
+    /**
+     * @param email ->email of the user to be fetched
+     * @return ->returns the user
+     */
+    public User getUserByEmail(String email){
+        Optional<UserEntity> userEntityOptional = userRepository.findByEmail(email);
+        if(userEntityOptional.isEmpty()){
+            throw new RuntimeException("User Details Not Found");
+        }
+        return userMapper.toDto(userEntityOptional.get());
+    }
+
 }

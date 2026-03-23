@@ -2,19 +2,17 @@ package com.io.kairo.entity;
 
 import com.io.kairo.enums.UserRoles;
 import com.io.kairo.enums.UserStatus;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
 @Getter
 @Setter
+@AllArgsConstructor
+@NoArgsConstructor
 @Table(name = "users")
 public class UserEntity {
 
@@ -25,7 +23,9 @@ public class UserEntity {
     private String firstName;
     private String lastName;
     private String email;
-    private String password;
+    private String password; //this can be null for google-only user
+    @Column(unique = true)
+    private String googleId; //stores the unique ID of the google
     @Enumerated(value = EnumType.STRING)
     private UserStatus status;
     @Enumerated(value = EnumType.STRING)
