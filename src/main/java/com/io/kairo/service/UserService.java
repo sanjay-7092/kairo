@@ -5,7 +5,9 @@ import com.io.kairo.entity.UserEntity;
 import com.io.kairo.enums.UserStatus;
 import com.io.kairo.mapper.UserMapper;
 import com.io.kairo.repository.UserRepository;
+import com.io.kairo.utility.UserUtil;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.ResourceAccessException;
 
 import java.util.List;
 import java.util.Optional;
@@ -41,12 +43,14 @@ public class UserService {
 
     /**
      * Creates a new user for the provided payload
+     * set user status to WAIT_LIST
      *
      * @param user -> new user data to be created
      * @return -> created user's data model is returned
      */
     public User createUser(User user) {
         UserEntity userEntity = userMapper.toEntity(user);
+        userEntity.setStatus(UserStatus.WAIT_LIST);
         UserEntity savedUser = userRepository.save(userEntity);
         return userMapper.toDto(savedUser);
     }
@@ -120,4 +124,19 @@ public class UserService {
         return userEntityOptional.get();
     }
 
+    /**
+     * @param userName -> username@gmail.com
+     * @param password -> password from userRequest
+     * @return user -> Validates and returns if user is available and active
+     */
+    public User getUserByUserRequest(String userName, String password) {
+
+        UserEntity userEntity = userRepository.findByUserNameAndStatus(userName, UserStatus.ACTIVE);
+        if (userEntity == null || !UserUtil.decryptPassword(password, userEntity.getPassword())) {
+            throw new ResourceAccessException("Invalid user credentials");
+        }
+
+        return userMapper.toDto(userEntity);
+
+    }
 }
