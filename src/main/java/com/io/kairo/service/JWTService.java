@@ -1,0 +1,40 @@
+package com.io.kairo.service;
+
+import com.io.kairo.entity.UserEntity;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import java.util.Date;
+
+@Service
+public class JWTService {
+
+    @Value("${jwt.secret}")
+    private String jwtSecret;
+
+    @Value("${jwt.expiration}")
+    private String jwtExpiration;
+
+    public String generateToken(UserEntity user){
+        return Jwts.builder()
+                .subject(user.getEmail())
+                .claim("userId",user.getId())
+                .claim("role",user.getUserRole())
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis()+jwtExpiration))
+                .signWith(Keys.hmacShaKeyFor(jwtSecret.getBytes()))
+                .compact();
+
+    }
+
+    public Claims validateAndExtractUser(String token){
+        return Jwts.parser()
+                .verifyWith(Keys.hmacShaKeyFor(jwtSecret.getBytes()))
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+    }
+}
