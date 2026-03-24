@@ -13,4 +13,9 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
      * @param email -> fetch the user entity by email
      */
      Optional<UserEntity> findByEmail(String email);
+
+     /**
+      * @param googleId -> fetch the user by googleId
+     */
+     Optional<UserEntity> findByGoogleId(String googleId);
 }
