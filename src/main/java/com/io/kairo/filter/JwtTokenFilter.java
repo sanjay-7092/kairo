@@ -30,12 +30,13 @@ public class JwtTokenFilter extends OncePerRequestFilter {
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws IOException, ServletException {
 
-    try{
         String headerToken = request.getHeader("Authorization-token");
-        Claims claims = jwtService.validateAndExtractUser(headerToken);
-        String email = claims.getSubject();
 
-        if(email!=null && SecurityContextHolder.getContext().getAuthentication() ==null){
+
+        if(headerToken!=null && SecurityContextHolder.getContext().getAuthentication() ==null){
+            try{
+                Claims claims = jwtService.validateAndExtractUser(headerToken);
+                String email = claims.getSubject();
             User user = userService.getUserByEmail(email);
             UsernamePasswordAuthenticationToken token =
                     new UsernamePasswordAuthenticationToken(
@@ -43,9 +44,9 @@ public class JwtTokenFilter extends OncePerRequestFilter {
                             List.of(new SimpleGrantedAuthority("ROLE_".concat(user.getUserRole().toString())))
                     );
             SecurityContextHolder.getContext().setAuthentication(token);
-        }
-    }catch(Exception e){
-        throw new AccessDeniedException("401 : Error while Athuentication");
+        }catch(Exception e){
+                throw new AccessDeniedException("401 : Error while Athuentication");
+            }
     }
     filterChain.doFilter(request,response);
 
