@@ -30,6 +30,7 @@ public class SecurityConfig {
                .authorizeHttpRequests(auth ->
                                auth.requestMatchers("/sign-up").permitAll()
                                        .requestMatchers("/login").permitAll()
+                                       .requestMatchers("/refresh-token").permitAll()
                                        .anyRequest().authenticated()
                        ).addFilterBefore(jwtTokenFilter, UsernamePasswordAuthenticationFilter.class)
                .build();
