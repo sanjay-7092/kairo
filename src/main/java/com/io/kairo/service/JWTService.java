@@ -15,13 +15,17 @@ public class JWTService {
     @Value("${jwt.secret}")
     private String jwtSecret;
 
-    @Value("${jwt.expiration}")
-    private String jwtExpiration;
+    @Value("${jwt.access.token.expiration}")
+    private Long jwtExpiration;
 
-    public String generateToken(UserEntity user){
+    @Value("${jwt.refresh.token.expiration}")
+    private Long refreshTokenExpiration;
+
+    public String generateAccessToken(UserEntity user){
         return Jwts.builder()
                 .subject(user.getEmail())
                 .claim("userId",user.getId())
+                .claim("provider",user.getAuthProvider())
                 .claim("role",user.getUserRole())
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis()+jwtExpiration))
@@ -30,6 +34,15 @@ public class JWTService {
 
     }
 
+    public String generateRefreshToken(UserEntity user){
+        return Jwts.builder()
+                .subject(user.getEmail())
+                .claim("userId",user.getId())
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis()+refreshTokenExpiration))
+                .signWith(Keys.hmacShaKeyFor(jwtSecret.getBytes()))
+                .compact();
+    }
     public Claims validateAndExtractUser(String token){
         return Jwts.parser()
                 .verifyWith(Keys.hmacShaKeyFor(jwtSecret.getBytes()))

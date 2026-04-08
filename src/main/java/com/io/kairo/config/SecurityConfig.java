@@ -4,6 +4,8 @@ import com.io.kairo.filter.JwtTokenFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -22,11 +24,12 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception{
        return http
+               .addFilterBefore(jwtTokenFilter,UsernamePasswordAuthenticationFilter.class)
                .csrf(csrf -> csrf.disable())
                .sessionManagement(s ->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                .authorizeHttpRequests(auth ->
-                               auth.requestMatchers("auth/google").permitAll()
-                                       .requestMatchers("auth/google").permitAll()
+                               auth.requestMatchers("/sign-up").permitAll()
+                                       .requestMatchers("/login").permitAll()
                                        .anyRequest().authenticated()
                        ).addFilterBefore(jwtTokenFilter, UsernamePasswordAuthenticationFilter.class)
                .build();
@@ -34,7 +37,14 @@ public class SecurityConfig {
     }
 
     @Bean
-    public PasswordEncoder passwordEnocder(){
+    public PasswordEncoder passwordEncoder(){
         return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public AuthenticationManager authenticationManager(){
+        return authentication ->{
+            throw new AuthenticationServiceException("cannot authenticate " + authentication);
+        };
     }
 }
