@@ -1,5 +1,9 @@
 package com.io.kairo.service;
 
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
+import com.google.api.client.http.javanet.NetHttpTransport;
+import com.google.api.client.json.gson.GsonFactory;
 import com.io.kairo.datamodel.SignUpRequest;
 import com.io.kairo.datamodel.SignUpResponse;
 import com.io.kairo.datamodel.UserResponse;
@@ -10,9 +14,11 @@ import com.io.kairo.enums.AuthProvider;
 import com.io.kairo.repository.UserRepository;
 import io.jsonwebtoken.Claims;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.Collections;
 import java.util.Optional;
 
 @Service
@@ -23,6 +29,8 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JWTService jwtService;
+    @Value("${google-client-id}")
+    private String googleClientId;
 
     /**
      *
@@ -71,26 +79,13 @@ public class AuthService {
         if(!passwordEncoder.matches(loginRequest.getPassword(),userEntity.get().getPassword() )){
             throw new RuntimeException("Password doesn't matches");
         }
-        String accessToken = jwtService.generateAccessToken(userEntity.get());
-        String refreshToken = jwtService.generateRefreshToken(userEntity.get());
-
-        return LoginResponse.builder()
-                .accessToken(accessToken)
-                .refreshToken(refreshToken)
-                .userResponse(UserResponse.builder()
-                        .id(userEntity.get().getId())
-                        .email(userEntity.get().getEmail())
-                        .username(userEntity.get().getUserName())
-                        .provider(userEntity.get().getAuthProvider())
-                        .build())
-                .build();
-
+        return generateLoginResponse(userEntity.get());
     }
 
     /**
      *
      * @param refreshToken -> return the accessToken by refreshToken
-     * @return return accessTokken once that is expired
+     * @return return access Token once that is expired
      */
     public LoginResponse refreshToken(String refreshToken){
 
@@ -101,20 +96,71 @@ public class AuthService {
         if(user.isEmpty()){
             throw new RuntimeException("Invalid user token");
         }
-        String accessToken = jwtService.generateAccessToken(user.get());
-        String newRefreshToken = jwtService.generateRefreshToken(user.get());
+       return generateLoginResponse(user.get());
+
+    }
+
+    /**
+     *
+     * @param idToken Signup the user via Google oauth google id token
+     * @return -> returns the access token and refresh token
+     * @throws Exception handle exception
+     */
+    public LoginResponse googleSignUp(String idToken) throws Exception {
+
+        GoogleIdTokenVerifier verifier = new GoogleIdTokenVerifier.Builder(
+                new NetHttpTransport(),
+                GsonFactory.getDefaultInstance()
+        )
+                .setAudience(Collections.singletonList(googleClientId))
+                .build();
+
+        GoogleIdToken token = verifier.verify(idToken);
+
+        if (token == null) {
+            throw new RuntimeException("Invalid Google token");
+        }
+
+        GoogleIdToken.Payload payload = token.getPayload();
+
+        String email = payload.getEmail();
+        String name = (String) payload.get("name");
+        String providerId = payload.getSubject();
+
+        UserEntity user = userRepository.findByEmail(email)
+                .orElseGet(() -> {
+                    UserEntity newUser = new UserEntity();
+                    newUser.setEmail(email);
+                    newUser.setUserName(name);
+                    newUser.setProviderId(providerId);
+                    newUser.setAuthProvider(AuthProvider.GOOGLE);
+                    return userRepository.save(newUser);
+                });
+
+        if (user.getProviderId() == null) {
+            user.setProviderId(providerId);
+            if (user.getAuthProvider() == AuthProvider.LOCAL) {
+                user.setAuthProvider(AuthProvider.LOCAL_AND_GOOGLE);
+            }
+            userRepository.save(user);
+        }
+        return generateLoginResponse(user);
+    }
+
+    private LoginResponse generateLoginResponse(UserEntity user){
+        String accessToken = jwtService.generateAccessToken(user);
+        String newRefreshToken = jwtService.generateRefreshToken(user);
 
         return LoginResponse.builder()
                 .refreshToken(newRefreshToken)
                 .accessToken(accessToken)
                 .userResponse(UserResponse.builder()
-                        .provider(user.get().getAuthProvider())
-                        .username(user.get().getUserName())
-                        .email(user.get().getEmail())
-                        .id(user.get().getId())
+                        .provider(user.getAuthProvider())
+                        .username(user.getUserName())
+                        .email(user.getEmail())
+                        .id(user.getId())
                         .build()
                 )
                 .build();
-
     }
 }

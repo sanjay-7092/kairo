@@ -35,6 +35,9 @@ dependencies {
 	implementation 'org.flywaydb:flyway-core'
 	implementation 'org.flywaydb:flyway-mysql'
 
+	//Google OAuth
+	implementation 'com.google.api-client:google-api-client:2.2.0'
+	implementation 'com.google.http-client:google-http-client:2.1.0'
 
 	//Map Struct packages
 	implementation 'org.mapstruct:mapstruct:1.6.3'

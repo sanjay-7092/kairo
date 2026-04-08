@@ -35,5 +35,9 @@ public class AuthController {
         return ResponseEntity.ok(authService.refreshToken(refreshToken));
 
     }
+    @PostMapping("/google")
+    public ResponseEntity<LoginResponse> googleSignUp(@RequestParam(name = "google-id") String googleId) throws Exception{
+        return ResponseEntity.ok(authService.googleSignUp(googleId));
+    }
 
 }
