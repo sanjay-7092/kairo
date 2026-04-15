@@ -1,9 +1,6 @@
 package com.io.kairo.controller;
 
-import com.io.kairo.datamodel.LoginRequest;
-import com.io.kairo.datamodel.LoginResponse;
-import com.io.kairo.datamodel.SignUpRequest;
-import com.io.kairo.datamodel.SignUpResponse;
+import com.io.kairo.datamodel.*;
 import com.io.kairo.service.AuthService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -36,8 +33,8 @@ public class AuthController {
 
     }
     @PostMapping("/google")
-    public ResponseEntity<LoginResponse> googleSignUp(@RequestParam(name = "google-id") String googleId) throws Exception{
-        return ResponseEntity.ok(authService.googleSignUp(googleId));
+    public ResponseEntity<LoginResponse> googleSignUp(@RequestBody GoogleLoginRequest googleLoginRequest) throws Exception{
+        return ResponseEntity.ok(authService.googleSignUp(googleLoginRequest));
     }
 
 }

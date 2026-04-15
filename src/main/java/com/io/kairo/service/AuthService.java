@@ -4,11 +4,8 @@ import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.gson.GsonFactory;
-import com.io.kairo.datamodel.SignUpRequest;
-import com.io.kairo.datamodel.SignUpResponse;
-import com.io.kairo.datamodel.UserResponse;
-import com.io.kairo.datamodel.LoginResponse;
-import com.io.kairo.datamodel.LoginRequest;
+import com.io.kairo.datamodel.*;
+import com.io.kairo.entity.RefreshTokenEntity;
 import com.io.kairo.entity.UserEntity;
 import com.io.kairo.enums.AuthProvider;
 import com.io.kairo.repository.UserRepository;
@@ -18,6 +15,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.Optional;
 
@@ -29,8 +27,12 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JWTService jwtService;
+    private final RefreshTokenService refreshTokenService;
     @Value("${google-client-id}")
     private String googleClientId;
+
+    @Value("${jwt.refresh.token.expiration}")
+    private Long refreshTokenExpiration;
 
     /**
      *
@@ -52,6 +54,8 @@ public class AuthService {
         String accessToken = jwtService.generateAccessToken(savedUser);
         String refreshToken= jwtService.generateRefreshToken(savedUser);
 
+        saveRefreshToken(signUp.getDeviceId(),signUp.getDeviceName(),
+                 refreshToken,savedUser);
         return SignUpResponse.builder()
                 .accessToken(accessToken)
                 .refreshToken(refreshToken)
@@ -79,7 +83,12 @@ public class AuthService {
         if(!passwordEncoder.matches(loginRequest.getPassword(),userEntity.get().getPassword() )){
             throw new RuntimeException("Password doesn't matches");
         }
-        return generateLoginResponse(userEntity.get());
+        LoginResponse loginResponse = generateLoginResponse(userEntity.get());
+        saveRefreshToken(loginRequest.getDeviceId(),
+                loginRequest.getDeviceName(),
+                loginResponse.getRefreshToken(),
+                userEntity.get());
+        return loginResponse;
     }
 
     /**
@@ -96,17 +105,18 @@ public class AuthService {
         if(user.isEmpty()){
             throw new RuntimeException("Invalid user token");
         }
+       refreshTokenService.validateAndRevoke(refreshToken);
        return generateLoginResponse(user.get());
 
     }
 
     /**
      *
-     * @param idToken Signup the user via Google oauth google id token
+     * @param loginRequest the user via Google oauth google id token
      * @return -> returns the access token and refresh token
      * @throws Exception handle exception
      */
-    public LoginResponse googleSignUp(String idToken) throws Exception {
+    public LoginResponse googleSignUp(GoogleLoginRequest loginRequest) throws Exception {
 
         GoogleIdTokenVerifier verifier = new GoogleIdTokenVerifier.Builder(
                 new NetHttpTransport(),
@@ -115,7 +125,7 @@ public class AuthService {
                 .setAudience(Collections.singletonList(googleClientId))
                 .build();
 
-        GoogleIdToken token = verifier.verify(idToken);
+        GoogleIdToken token = verifier.verify(loginRequest.getGoogleId());
 
         if (token == null) {
             throw new RuntimeException("Invalid Google token");
@@ -144,7 +154,12 @@ public class AuthService {
             }
             userRepository.save(user);
         }
-        return generateLoginResponse(user);
+        LoginResponse loginResponse = generateLoginResponse(user);
+        saveRefreshToken(loginRequest.getDeviceId(),
+                loginRequest.getDeviceName(),
+                loginResponse.getRefreshToken(),
+                user);
+        return loginResponse;
     }
 
     private LoginResponse generateLoginResponse(UserEntity user){
@@ -162,5 +177,20 @@ public class AuthService {
                         .build()
                 )
                 .build();
+    }
+
+    private void saveRefreshToken(String deviceId,String deviceName,String refreshToken,UserEntity user){
+        RefreshTokenEntity refreshTokenEntity = RefreshTokenEntity.builder()
+                .token(refreshToken)
+                .createdAt(LocalDateTime.now())
+                .deviceId(deviceId)
+                .deviceName(deviceName)
+                .expiryDate(LocalDateTime.now().plusSeconds(refreshTokenExpiration))
+                .revoked(false)
+                .lastUsedAt(LocalDateTime.now())
+                .userEntity(user)
+                .build();
+
+        refreshTokenService.save(refreshTokenEntity);
     }
 }
