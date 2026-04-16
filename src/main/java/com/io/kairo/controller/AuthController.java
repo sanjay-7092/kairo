@@ -37,4 +37,13 @@ public class AuthController {
         return ResponseEntity.ok(authService.googleSignUp(googleLoginRequest));
     }
 
+    @PostMapping("/logout")
+    public void logout(@RequestParam String refreshToken){
+        authService.logout(refreshToken);
+    }
+
+    @PostMapping("/logout-all")
+    public ResponseEntity<String> logoutAllDevices(@RequestParam String refreshToken){
+        return  ResponseEntity.ok(authService.logoutAllDevice(refreshToken));
+    }
 }
