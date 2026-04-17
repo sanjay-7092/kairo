@@ -193,4 +193,23 @@ public class AuthService {
 
         refreshTokenService.save(refreshTokenEntity);
     }
+    public void logout(String refreshToken){
+        RefreshTokenEntity token = refreshTokenService.getByToken(refreshToken);
+        if(token!=null){
+            token.setRevoked(true);
+            refreshTokenService.save(token);
+        }
+    }
+
+    public String logoutAllDevice(String refreshToken){
+        Claims claims = jwtService.validateAndExtractUser(refreshToken);
+        String email = claims.getSubject();
+
+        Optional<UserEntity> user = userRepository.findByEmail(email);
+        if(user.isEmpty()){
+            throw new RuntimeException("User was not found");
+        }
+        refreshTokenService.revokeByUserId(user.get().getId());
+        return "Logout of all devices successfully";
+    }
 }

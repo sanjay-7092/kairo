@@ -25,6 +25,7 @@ public class JwtTokenFilter extends OncePerRequestFilter {
 
     private final JWTService jwtService;
     private final UserService userService;
+
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
@@ -33,22 +34,21 @@ public class JwtTokenFilter extends OncePerRequestFilter {
         String headerToken = request.getHeader("Authorization-token");
 
 
-        if(headerToken!=null && SecurityContextHolder.getContext().getAuthentication() ==null){
-            try{
+        if (headerToken != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+            try {
                 Claims claims = jwtService.validateAndExtractUser(headerToken);
                 String email = claims.getSubject();
-            User user = userService.getUserByEmail(email);
-            UsernamePasswordAuthenticationToken token =
-                    new UsernamePasswordAuthenticationToken(
-                            user,null,
-                            user.getUserRole()!=null ? List.of(new SimpleGrantedAuthority("ROLE_".concat(user.getUserRole().toString()))):null
-                    );
-            SecurityContextHolder.getContext().setAuthentication(token);
-        }catch(Exception e){
+                User user = userService.getUserByEmail(email);
+                UsernamePasswordAuthenticationToken token = new UsernamePasswordAuthenticationToken(
+                        user, null,
+                        user.getUserRole() != null ? List.of(new SimpleGrantedAuthority("ROLE_".concat(user.getUserRole().toString()))) : null
+                );
+                SecurityContextHolder.getContext().setAuthentication(token);
+            } catch (Exception e) {
                 throw new AccessDeniedException("401 : Error while Athuentication");
             }
-    }
-    filterChain.doFilter(request,response);
+        }
+        filterChain.doFilter(request, response);
 
     }
 }

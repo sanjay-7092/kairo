@@ -31,6 +31,7 @@ public class SecurityConfig {
                                auth.requestMatchers("/sign-up").permitAll()
                                        .requestMatchers("/login").permitAll()
                                        .requestMatchers("/refresh-token").permitAll()
+                                       .requestMatchers("/google").permitAll()
                                        .anyRequest().authenticated()
                        ).addFilterBefore(jwtTokenFilter, UsernamePasswordAuthenticationFilter.class)
                .build();

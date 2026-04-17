@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -31,5 +32,18 @@ public class RefreshTokenService {
         }
         token.get().setRevoked(true);
         return refreshTokenRepository.save(token.get());
+    }
+    public RefreshTokenEntity getByToken(String refreshToken){
+        return refreshTokenRepository.findByToken(refreshToken).orElseThrow(()->
+                new RuntimeException("Token was not found"));
+    }
+
+    public void revokeByUserId(Long userId){
+        List<RefreshTokenEntity> tokens = refreshTokenRepository.findByUserEntityIdAndRevokedFalse(userId);
+        List<RefreshTokenEntity> revokedTokens = tokens.stream()
+                .peek(token -> token.setRevoked(true))
+                .toList();
+
+        refreshTokenRepository.saveAll(revokedTokens);
     }
 }
